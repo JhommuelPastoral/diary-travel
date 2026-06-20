@@ -1,22 +1,41 @@
-import { NextResponse } from 'next/server'
-
+import { NextResponse } from 'next/server';
+import type {User} from "@supabase/supabase-js";
 // The client you created from the Server-Side Auth instructions
-import { createClient } from '@/lib/supabase/server'
+import { createClient } from '@/lib/supabase/server';
 
 export async function GET(request: Request) {
-  const { searchParams, origin } = new URL(request.url)
-  const code = searchParams.get('code')
+  const { searchParams, origin } = new URL(request.url);
+  const code = searchParams.get('code');
   // if "next" is in param, use it as the redirect URL
-  let next = searchParams.get('next') ?? '/'
+  let next = searchParams.get('next') ?? '/';
   if (!next.startsWith('/')) {
     // if "next" is not a relative URL, use the default
-    next = '/'
+    next = '/';
   }
 
   if (code) {
-    const supabase = await createClient()
-    const { error } = await supabase.auth.exchangeCodeForSession(code)
+    const supabase = await createClient();
+    const { error } = await supabase.auth.exchangeCodeForSession(code);
+    const {data:{user}}:{data:{user:User|null}} = await supabase.auth.getUser();
     if (!error) {
+      if (user) {
+        const {error:upsertError} = await supabase.from('users').upsert({
+          id: user.id,
+          email: user.email,
+          name: user.user_metadata.full_name,
+          avatar_url: user.user_metadata.avatar_url
+        });
+
+        if (upsertError) {
+          console.error("Upser Error: ", upsertError);
+          return NextResponse.redirect(`${origin}/auth/auth-code-error`);
+        }
+        else{
+          const { data, error } = await supabase.auth.updateUser({
+            data:{isProfileComplete: true}          
+          });
+        }
+      }
       const forwardedHost = request.headers.get('x-forwarded-host') // original origin before load balancer
       const isLocalEnv = process.env.NODE_ENV === 'development'
       if (isLocalEnv) {

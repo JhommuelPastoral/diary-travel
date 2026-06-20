@@ -42,12 +42,14 @@ export async function updateSession(request: NextRequest) {
   const user = data?.claims
   const path = request.nextUrl.pathname
   const isPublic = path === '/' || path.startsWith('/auth') || path.startsWith('/login')
+  console.log(user);
+  // const isProfileComplete = user?.isProfileCompleted
   if (!user && !isPublic) {
     const url = request.nextUrl.clone()
     url.pathname = '/'
     return NextResponse.redirect(url)
   }
-  if (user && path === '/') {
+  if (user && isPublic && user.isProfileComplete) {
     const url = request.nextUrl.clone()
     url.pathname = '/dashboard'
     return NextResponse.redirect(url)
