@@ -1,6 +1,6 @@
-import { type NextRequest } from 'next/server'
+import { NextResponse, type NextRequest } from 'next/server'
 import { updateSession } from '@/lib/supabase/proxy'
-
+import {createClient} from '@/lib/supabase/server'
 export async function proxy(request: NextRequest) {
   // update user's auth pro
   return await updateSession(request)

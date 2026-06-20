@@ -36,16 +36,22 @@ export async function updateSession(request: NextRequest) {
 
   // IMPORTANT: If you remove getClaims() and you use server-side rendering
   // with the Supabase client, your users may be randomly logged out.
-  await supabase.auth.getClaims();
-  const {data: {user}} = await supabase.auth.getUser();
-  const path = request.nextUrl.pathname;
-  const isPublic = path === '/' || path.startsWith('/auth');
+  
+  const { data } = await supabase.auth.getClaims()
 
-  if(!user && !isPublic) {
-    return NextResponse.redirect(new URL('/', request.url));
+  const user = data?.claims
+  const path = request.nextUrl.pathname
+  const isPublic = path === '/' || path.startsWith('/auth') || path.startsWith('/login')
+  if (!user && !isPublic) {
+    const url = request.nextUrl.clone()
+    url.pathname = '/'
+    return NextResponse.redirect(url)
   }
-  if(user && isPublic) {
-    return NextResponse.redirect(new URL('/dashboard', request.url));
+  if (user && path === '/') {
+    const url = request.nextUrl.clone()
+    url.pathname = '/dashboard'
+    return NextResponse.redirect(url)
   }
-  return supabaseResponse
+
+  return supabaseResponse;
 }
