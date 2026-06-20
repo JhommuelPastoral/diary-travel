@@ -15,7 +15,7 @@ export default function Dashboard() {
     if (error) {
       console.log(error.message);
     }
-    router.push("/");
+    router.push("/login");
   }
 
   useEffect(() => {

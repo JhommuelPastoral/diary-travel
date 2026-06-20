@@ -42,18 +42,15 @@ export async function updateSession(request: NextRequest) {
   const user = data?.claims
   const path = request.nextUrl.pathname
   const isPublic = path === '/' || path.startsWith('/auth') || path.startsWith('/login')
-  console.log(user);
+  // console.log(user);
   // const isProfileComplete = user?.isProfileCompleted
   if (!user && !isPublic) {
-    const url = request.nextUrl.clone()
-    url.pathname = '/'
-    return NextResponse.redirect(url)
+    return NextResponse.redirect(new URL('/login', request.url));
   }
-  if (user && isPublic && user.isProfileComplete) {
-    const url = request.nextUrl.clone()
-    url.pathname = '/dashboard'
-    return NextResponse.redirect(url)
+  if (user && isPublic && user?.user_metadata?.isProfileComplete) {
+    return NextResponse.redirect(new URL('/dashboard', request.url));
   }
+
 
   return supabaseResponse;
 }
